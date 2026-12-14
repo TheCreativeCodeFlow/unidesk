@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-unidesk}
+      POSTGRES_USER: ${POSTGRES_USER:-unidesk_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup:env first}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - unidesk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unidesk_app} -d ${POSTGRES_DB:-unidesk}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-local}
+      PORT: 3000
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3010}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-unidesk_app}:${POSTGRES_PASSWORD:?Run npm run setup:env first}@postgres:5432/${POSTGRES_DB:-unidesk}
+      EVENT_LOG_FILE: /app/logs/events.ndjson
+    ports:
+      - "127.0.0.1:${PORT:-3010}:3000"
+    volumes:
+      - ./logs:/app/logs
+
+volumes:
+  unidesk_pgdata:

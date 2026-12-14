@@ -1,0 +1,27 @@
+{
+  "name": "unidesk-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UniDesk College Portal - Milestone 1 target application for adaptive cyber deception gateway",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "setup:env": "node scripts/setup-env.mjs",
+    "dev": "concurrently -n api,web -c blue,green \"npm --workspace backend run dev\" \"npm --workspace frontend run dev\"",
+    "build": "npm --workspace frontend run build && npm --workspace backend run build",
+    "start": "npm --workspace backend run start",
+    "migrate": "npm --workspace backend run migrate",
+    "seed": "npm --workspace backend run seed",
+    "db:reset:destructive": "node scripts/reset-db-destructive.mjs",
+    "test:acceptance": "npm --workspace backend run test:acceptance",
+    "typecheck": "npm --workspace backend run typecheck && npm --workspace frontend run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
