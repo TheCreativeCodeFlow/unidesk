@@ -55,3 +55,18 @@ Caddy automatically obtains and renews Let's Encrypt TLS certificates and forwar
 3. Run migrations and idempotent seeding on deploy (handled automatically by the container entrypoint, or explicitly via `node backend/dist/db/migrate.js && node backend/dist/db/seed.js`).
 4. Verify `/api/health` returns `{"status":"ok","db":"up",...}` over `https://portal.yourdomain.edu/api/health`.
 5. Rotate `SEED_ADMIN_PASSWORD` and keep admin credentials out of documentation, frontend code, and public screenshots.
+
+## 5. Split Hosting: Vercel (Frontend) + Render (Backend & Private PostgreSQL)
+
+Because UniDesk uses relative `/api/*` requests with host-only `HttpOnly; SameSite=Lax; Secure` session cookies and server-enforced `Origin` validation, Vercel must proxy `/api/*` to Render on the same Vercel origin (configured in `vercel.json`):
+
+1. **Deploy Render first (`render.yaml`):**
+   - Create a Blueprint from this repository in Render (`unidesk-db` + `unidesk-portal`).
+   - Enter private passwords for `SEED_ADMIN_PASSWORD`, `SEED_FACULTY_F_PASSWORD`, `SEED_STUDENT_A_PASSWORD`, and `SEED_STUDENT_B_PASSWORD` in Render's secret prompts.
+   - Set `APP_ORIGIN` temporarily to your Render URL, then update it once Vercel provides your `.vercel.app` URL (or set comma-separated `https://<your-vercel-app>.vercel.app,https://<your-render-service>.onrender.com`).
+   - If Render PostgreSQL requires TLS with a self-signed certificate on your plan, set `DATABASE_SSL=no-verify`.
+2. **Update `vercel.json` and deploy Vercel:**
+   - Replace `REPLACE_WITH_YOUR_RENDER_SERVICE.onrender.com` in `vercel.json` with your actual Render web service hostname, commit, and push.
+   - Import the repository in Vercel with Root Directory set to `.` (build settings and `/api/*` rewrites are picked up from `vercel.json`).
+3. **Sync `APP_ORIGIN` on Render:**
+   - Ensure `APP_ORIGIN` on Render includes `https://<your-vercel-app>.vercel.app` (exact origin, no trailing slash) and redeploy/restart the Render service if changed.
